@@ -20,11 +20,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract Android project
+      - name: Find and extract project ZIP
         run: |
-          unzip -o HainanAuxExam_GitHub_Build_Project.zip
-          cd HainanAuxExam_GitHub_Build_Project
-          echo "PROJECT_DIR=$PWD" >> $GITHUB_ENV
+          ZIP_FILE=$(find . -type f -iname '*.zip' -print -quit)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: No ZIP file found in repository."
+            exit 1
+          fi
+          echo "Found ZIP: $ZIP_FILE"
+          mkdir -p extracted
+          unzip -o "$ZIP_FILE" -d extracted
+          PROJECT_DIR=$(find extracted -name settings.gradle -print -quit | xargs dirname)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: Android project not found."
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -40,4 +51,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Hainan-Aux-Exam-APK
-          path: HainanAuxExam_GitHub_Build_Project/app/build/outputs/apk/debug/app-debug.apk
+          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
